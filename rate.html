@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Αξιολόγηση</title>
+  <style>
+    body { font-family: Segoe UI, Arial, sans-serif; background:#f4f6f8; display:flex; align-items:center; justify-content:center; height:100vh; margin:0; }
+    .card { background:#fff; padding:32px; border-radius:10px; box-shadow:0 6px 24px rgba(0,0,0,.08); max-width:420px; text-align:center; }
+    button { background:#0f6cbd; color:#fff; border:0; padding:12px 20px; border-radius:6px; font-size:15px; cursor:pointer; }
+    button:disabled { opacity:.6; cursor:default; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2 id="title">Επιβεβαίωση αξιολόγησης</h2>
+    <p id="desc">Φόρτωση...</p>
+    <button id="btn" style="display:none;">Οριστική καταχώρηση</button>
+  </div>
+
+  <script>
+    const ENDPOINT_URL = "ВАΛΕ_ΕΔΩ_ΤΟ_URL_ΛΗΨΗΣ";
+    const labels = {
+      1: "Πολύ κακή",
+      2: "Κακή",
+      3: "Μέτρια",
+      4: "Καλή",
+      5: "Άριστη"
+    };
+
+    const q = new URLSearchParams(window.location.search);
+    const reqId = q.get("reqId") || "";
+    const to = q.get("to") || "";
+    const score = Number(q.get("score") || 0);
+    const sig = q.get("sig") || "";
+
+    const desc = document.getElementById("desc");
+    const btn = document.getElementById("btn");
+
+    if (!reqId || !to || !labels[score]) {
+      desc.textContent = "Ο σύνδεσμος αξιολόγησης δεν είναι έγκυρος.";
+    } else {
+      desc.innerHTML = `Επιλέξατε <strong>${score}/5 (${labels[score]})</strong> για το αίτημα <strong>${reqId}</strong>.`;
+      btn.style.display = "inline-block";
+
+      btn.addEventListener("click", async () => {
+        btn.disabled = true;
+        desc.textContent = "Καταχώρηση...";
+        try {
+          const res = await fetch(ENDPOINT_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              requestId: reqId,
+              recipient: to,
+              score: score,
+              label: labels[score],
+              sig: sig,
+              respondedAt: new Date().toISOString()
+            })
+          });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          document.getElementById("title").textContent = "Ευχαριστούμε!";
+          desc.textContent = "Η αξιολόγησή σας καταχωρήθηκε.";
+          btn.style.display = "none";
+        } catch (err) {
+          btn.disabled = false;
+          desc.textContent = "Κάτι πήγε στραβά. Δοκιμάστε ξανά.";
+        }
+      });
+    }
+  </script>
+</body>
+</html>
